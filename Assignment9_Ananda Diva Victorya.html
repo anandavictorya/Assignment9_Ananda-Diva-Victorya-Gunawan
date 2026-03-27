@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ananda Diva · Geodesi Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --ink: #0d1b26;
+            --ocean: #0e4d6b;
+            --sea: #1a7a9e;
+            --seafoam: #d4eaf3;
+            --parchment: #f6f1e7;
+            --gold: #c8921a;
+            --gold-light: #e8b84b;
+            --cream: #faf7f0;
+            --slate: #546e7f;
+            --mist: #e8f3f9;
+            --contour: rgba(14,77,107,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* ── Topographic SVG background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                repeating-radial-gradient(circle at 20% 30%, transparent 0, transparent 40px, rgba(14,77,107,0.03) 40px, rgba(14,77,107,0.03) 41px),
+                repeating-radial-gradient(circle at 70% 60%, transparent 0, transparent 60px, rgba(14,77,107,0.025) 60px, rgba(14,77,107,0.025) 61px),
+                repeating-radial-gradient(circle at 50% 80%, transparent 0, transparent 80px, rgba(200,146,26,0.02) 80px, rgba(200,146,26,0.02) 81px);
+            pointer-events: none;
+        }
+
+        /* ══════════════ NAVBAR ══════════════ */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2.5rem;
+            height: 64px;
+            border-bottom: 2px solid var(--gold);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+        }
+
+        .logo {
+            display: flex;
+            align-items: baseline;
+            gap: 0.6rem;
+        }
+
+        .logo-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            color: #fff;
+            letter-spacing: 0.02em;
+        }
+
+        .logo-degree {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--gold-light);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 0;
+        }
+
+        .nav-links li button {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.65);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0 1.4rem;
+            height: 64px;
+            cursor: pointer;
+            transition: color 0.2s, background 0.2s;
+            border-bottom: 3px solid transparent;
+            border-radius: 0;
+        }
+
+        .nav-links li button:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .nav-links li button.active {
+            color: var(--gold-light);
+            border-bottom-color: var(--gold);
+            background: rgba(200,146,26,0.08);
+        }
+
+        /* ══════════════ LAYOUT ══════════════ */
+        .page-wrapper {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page { display: none; animation: fadeUp 0.45s ease both; }
+        .page.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ══════════════ HOME PAGE ══════════════ */
+        .hero {
+            background: linear-gradient(135deg, var(--ocean) 0%, #0a3347 60%, #071e2b 100%);
+            padding: 5rem 2.5rem 4rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-radial-gradient(circle at 15% 50%, transparent 0, transparent 80px, rgba(255,255,255,0.025) 80px, rgba(255,255,255,0.025) 81px),
+                repeating-radial-gradient(circle at 80% 20%, transparent 0, transparent 120px, rgba(255,255,255,0.015) 120px, rgba(255,255,255,0.015) 121px);
+        }
+
+        .hero::after {
+            content: '◎';
+            position: absolute;
+            right: 3rem;
+            bottom: -1rem;
+            font-size: 14rem;
+            color: rgba(255,255,255,0.03);
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            max-width: 820px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--gold-light);
+            background: rgba(200,146,26,0.15);
+            border: 1px solid rgba(200,146,26,0.3);
+            padding: 0.35rem 1rem;
+            border-radius: 2px;
+            margin-bottom: 1.2rem;
+        }
+
+        .hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            color: #fff;
+            line-height: 1.15;
+            margin-bottom: 1.2rem;
+            font-weight: 700;
+        }
+
+        .hero h1 em {
+            font-style: italic;
+            color: var(--gold-light);
+        }
+
+        .hero-sub {
+            font-size: 1.05rem;
+            color: rgba(255,255,255,0.72);
+            line-height: 1.7;
+            max-width: 580px;
+            font-weight: 300;
+        }
+
+        /* Content sections */
+        .content-wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 3rem 2.5rem 4rem;
+        }
+
+        .section-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 0.5rem;
+        }
+
+        h2.section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.75rem;
+            color: var(--ocean);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.7rem;
+            border-bottom: 1px solid var(--seafoam);
+        }
+
+        h3.sub-title {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--ink);
+            margin: 2rem 0 0.8rem;
+            letter-spacing: 0.02em;
+        }
+
+        p { line-height: 1.75; color: var(--slate); margin-bottom: 1rem; }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, var(--gold) 0%, var(--seafoam) 50%, transparent 100%);
+            margin: 2.5rem 0;
+        }
+
+        /* ── Table ── */
+        .table-wrap { overflow-x: auto; margin: 1.5rem 0; border-radius: 12px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead tr {
+            background: var(--ocean);
+            color: #fff;
+        }
+
+        th {
+            padding: 0.9rem 1.1rem;
+            text-align: left;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 0.9rem 1.1rem;
+            border-bottom: 1px solid var(--mist);
+            color: var(--ink);
+            vertical-align: top;
+            line-height: 1.55;
+        }
+
+        tbody tr:hover td { background: var(--mist); }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { background: #fff; }
+        tbody tr:nth-child(even) { background: var(--parchment); }
+
+        /* ── Lists ── */
+        ul, ol {
+            margin: 0.5rem 0 1.2rem 1.4rem;
+        }
+
+        li {
+            margin: 0.45rem 0;
+            line-height: 1.65;
+            color: var(--slate);
+        }
+
+        li b, li strong { color: var(--ink); }
+
+        dl { margin: 0.5rem 0 1.2rem; }
+        dt { font-weight: 600; color: var(--ocean); margin-top: 0.8rem; font-size: 0.92rem; }
+        dd { margin-left: 1.2rem; color: var(--slate); font-size: 0.9rem; line-height: 1.6; }
+
+        /* ── Skills badges ── */
+        .skill-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0 1.5rem;
+        }
+
+        .skill-badge {
+            background: var(--seafoam);
+            color: var(--ocean);
+            border: 1px solid rgba(14,77,107,0.2);
+            padding: 0.3rem 0.85rem;
+            border-radius: 2px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* ── Form ── */
+        fieldset {
+            border: 1px solid rgba(14,77,107,0.2);
+            border-radius: 12px;
+            padding: 1.8rem 2rem;
+            margin: 2rem 0;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+
+        legend {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ocean);
+            background: var(--cream);
+            padding: 0.2rem 0.8rem;
+            border: 1px solid rgba(14,77,107,0.2);
+            border-radius: 4px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group { margin-bottom: 1.1rem; }
+
+        label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 0.35rem;
+            letter-spacing: 0.03em;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.65rem 0.9rem;
+            border: 1px solid rgba(14,77,107,0.25);
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            color: var(--ink);
+            background: var(--cream);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(200,146,26,0.12);
+        }
+
+        textarea { resize: vertical; min-height: 90px; border-radius: 6px; }
+
+        .radio-group, .check-group {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin: 0.3rem 0;
+        }
+
+        .radio-group label, .check-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.88rem;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        input[type="radio"], input[type="checkbox"] {
+            width: auto;
+            accent-color: var(--gold);
+        }
+
+        .btn-group { display: flex; gap: 0.75rem; margin-top: 1.2rem; }
+
+        button.btn-primary {
+            background: var(--ocean);
+            color: #fff;
+            border: 2px solid var(--ocean);
+            padding: 0.65rem 2rem;
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        button.btn-primary:hover {
+            background: var(--sea);
+            border-color: var(--sea);
+            transform: translateY(-1px);
+        }
+
+        button.btn-secondary {
+            background: transparent;
+            color: var(--slate);
+            border: 1.5px solid rgba(14,77,107,0.25);
+            padding: 0.65rem 1.5rem;
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        button.btn-secondary:hover { border-color: var(--ocean); color: var(--ocean); }
+
+        /* ══════════════ ABOUT PAGE ══════════════ */
+        .about-hero {
+            background: linear-gradient(120deg, #071e2b 0%, var(--ocean) 100%);
+            padding: 4rem 2.5rem 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .about-hero::before {
+            content: '';
+            position: absolute;
+            right: -60px;
+            top: -60px;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            border: 2px solid rgba(200,146,26,0.2);
+            box-shadow: 0 0 0 40px rgba(200,146,26,0.05), 0 0 0 80px rgba(200,146,26,0.03);
+        }
+
+        .about-hero-inner { max-width: 820px; margin: 0 auto; position: relative; }
+
+        .about-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .about-hero p {
+            color: rgba(255,255,255,0.65);
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        /* Contact card */
+        .contact-card {
+            background: #fff;
+            border: 1px solid var(--seafoam);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+        }
+
+        .contact-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--seafoam);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .contact-text { font-size: 0.85rem; line-height: 1.5; }
+        .contact-text strong { display: block; color: var(--ink); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.1rem; }
+        .contact-text a { color: var(--sea); text-decoration: none; }
+        .contact-text a:hover { text-decoration: underline; }
+
+        /* Org timeline */
+        .timeline { margin: 1rem 0; }
+        .timeline-item {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+            position: relative;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 17px;
+            top: 36px;
+            bottom: -1.2rem;
+            width: 1px;
+            background: var(--seafoam);
+        }
+        .timeline-item:last-child::before { display: none; }
+
+        .timeline-dot {
+            width: 36px;
+            height: 36px;
+            background: var(--ocean);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+            font-weight: 700;
+        }
+
+        .timeline-body { flex: 1; padding-top: 0.3rem; }
+        .timeline-body strong { color: var(--ink); font-size: 0.92rem; display: block; }
+        .timeline-body span { font-size: 0.8rem; color: var(--gold); font-family: 'DM Mono', monospace; }
+        .timeline-body p { font-size: 0.85rem; margin: 0.3rem 0 0; }
+
+        /* ══════════════ MAP PAGE ══════════════ */
+        .map-hero {
+            background: var(--ink);
+            padding: 3rem 2.5rem 2.5rem;
+        }
+
+        .map-hero-inner { max-width: 920px; margin: 0 auto; }
+
+        .map-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            color: #fff;
+            margin-bottom: 0.4rem;
+        }
+
+        .map-hero p { color: rgba(255,255,255,0.6); margin: 0; }
+
+        .map-container-wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 2.5rem 2.5rem 4rem;
+        }
+
+        #project-map {
+            height: 460px;
+            width: 100%;
+            border-radius: 12px;
+            border: 2px solid var(--gold);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            margin: 1.5rem 0;
+            z-index: 1;
+        }
+
+        .map-legend-box {
+            background: #fff;
+            border: 1px solid var(--seafoam);
+            border-radius: 10px;
+            padding: 1.2rem 1.5rem;
+            margin: 1rem 0 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--slate);
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--ocean);
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            flex-shrink: 0;
+        }
+
+        /* ══════════════ FOOTER ══════════════ */
+        .footer {
+            background: var(--ink);
+            color: rgba(255,255,255,0.5);
+            text-align: center;
+            padding: 1.5rem 2rem;
+            border-top: 2px solid var(--gold);
+            font-size: 0.82rem;
+            line-height: 1.9;
+            letter-spacing: 0.03em;
+        }
+
+        .footer strong { color: rgba(255,255,255,0.75); }
+
+        /* ══════════════ RESPONSIVE ══════════════ */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0 1.2rem;
+                flex-wrap: wrap;
+                height: auto;
+                padding-top: 0.8rem;
+            }
+
+            .logo { padding-bottom: 0.5rem; }
+
+            .nav-links { gap: 0; }
+            .nav-links li button { padding: 0 0.75rem; font-size: 0.78rem; height: 44px; }
+
+            .hero { padding: 3rem 1.5rem 2.5rem; }
+            .content-wrap { padding: 2rem 1.5rem 3rem; }
+
+            .form-row { grid-template-columns: 1fr; }
+
+            .about-hero { padding: 3rem 1.5rem 2rem; }
+            .map-hero { padding: 2rem 1.5rem 2rem; }
+            .map-container-wrap { padding: 1.5rem 1.5rem 3rem; }
+
+            fieldset { padding: 1.2rem 1.2rem; }
+
+            #project-map { height: 300px; }
+
+            table { font-size: 0.8rem; }
+            th, td { padding: 0.7rem 0.8rem; }
+
+            .contact-card { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 500px) {
+            .btn-group { flex-direction: column; }
+            button.btn-primary, button.btn-secondary { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════ NAVBAR ══════════ -->
+<nav class="navbar">
+    <div class="logo">
+        <span class="logo-name">Ananda Diva Victorya G.</span>
+        <span class="logo-degree">S.T. · Geodesi</span>
+    </div>
+    <ul class="nav-links">
+        <li><button class="nav-btn active" data-page="home">Home</button></li>
+        <li><button class="nav-btn" data-page="about">About</button></li>
+        <li><button class="nav-btn" data-page="map">Map Gallery</button></li>
+    </ul>
+</nav>
+
+<!-- ══════════ PAGE WRAPPER ══════════ -->
+<div class="page-wrapper">
+
+    <!-- ████████ HOME PAGE ████████ -->
+    <div id="page-home" class="page active">
+
+        <div class="hero">
+            <div class="hero-inner">
+                <div class="hero-tag">Geodesi &amp; GIS · Portofolio</div>
+                <h1>Memetakan dunia,<br><em>satu titik koordinat</em><br>dalam satu waktu.</h1>
+                <p class="hero-sub">Lulusan Teknik Geodesi dengan keahlian di bidang GIS, fotogrametri drone, dan pengembangan plugin geospasial. Terbiasa bekerja lintas disiplin — dari lapangan hingga kode.</p>
+            </div>
+        </div>
+
+        <div class="content-wrap">
+
+            <p class="section-label">Sorotan Proyek</p>
+            <h2 class="section-title">Pengalaman Kerja &amp; Proyek</h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Posisi / Proyek</th>
+                            <th>Perusahaan / Lokasi</th>
+                            <th>Periode</th>
+                            <th>Kegiatan Utama</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Drafter Intern</strong></td>
+                            <td>PT. Moto Doro Teknologi</td>
+                            <td>Agt – Okt 2022</td>
+                            <td>Data aerial sawit (Kalteng) dengan Agisoft &amp; QGIS; CHM kelapa sawit; training drone</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Assistant Drafter</strong></td>
+                            <td>BPN Kota Malang</td>
+                            <td>Sep – Des 2023</td>
+                            <td>2.000 bidang PTSL dengan AutoCAD, mapping A3/A4, input data website BPN, verifikasi geodatabase</td>
+                        </tr>
+                        <tr>
+                            <td><strong>QGIS Plugin Developer</strong> (tim)</td>
+                            <td>Proyek ITB Bandung</td>
+                            <td>Sep 2024 – Jan 2025</td>
+                            <td>Plugin Python "Geosimulation Land Changes" via QGIS API; penyusunan buku panduan plugin</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="divider"></div>
+
+            <p class="section-label">Kemampuan Inti</p>
+            <h2 class="section-title">Perangkat Lunak &amp; Keahlian</h2>
+
+            <h3 class="sub-title">🛰️ GIS &amp; Desktop Mapping</h3>
+            <div class="skill-grid">
+                <span class="skill-badge">ArcMap</span>
+                <span class="skill-badge">ArcGIS Pro</span>
+                <span class="skill-badge">QGIS</span>
+                <span class="skill-badge">Geomatics 2016</span>
+                <span class="skill-badge">Compass Solution</span>
+            </div>
+
+            <h3 class="sub-title">🚁 Drone &amp; Citra</h3>
+            <div class="skill-grid">
+                <span class="skill-badge">Agisoft Metashape</span>
+                <span class="skill-badge">AutoCAD 3D Civil</span>
+            </div>
+
+            <h3 class="sub-title">💻 Pemrograman</h3>
+            <div class="skill-grid">
+                <span class="skill-badge">Python</span>
+                <span class="skill-badge">VS Code</span>
+                <span class="skill-badge">Google Colab</span>
+                <span class="skill-badge">QGIS API</span>
+            </div>
+
+            <h3 class="sub-title">📋 Alur kerja lapangan</h3>
+            <ol>
+                <li>Survei &amp; akuisisi data UAV / GPS</li>
+                <li>Pengolahan point cloud &amp; ortomosaik</li>
+                <li>Analisis spasial &amp; pemodelan 3D</li>
+                <li>Penyusunan laporan &amp; peta kadaster</li>
+            </ol>
+
+            <h3 class="sub-title">📖 Glosarium Teknis</h3>
+            <dl>
+                <dt>CHM (Canopy Height Model)</dt>
+                <dd>Model tinggi kanopi — estimasi tinggi pohon sawit dari data aerial drone.</dd>
+                <dt>PTSL</dt>
+                <dd>Pendaftaran Tanah Sistematis Lengkap — program nasional BPN untuk sertifikasi lahan.</dd>
+                <dt>Ortomosaik</dt>
+                <dd>Citra gabungan foto udara yang telah dikoreksi distorsi geometrik dan proyeksi.</dd>
+            </dl>
+
+            <div class="divider"></div>
+
+            <fieldset>
+                <legend>Form Ketertarikan Proyek</legend>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" id="nama" placeholder="Nama instansi / individu">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" placeholder="nama@domain.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="topik">Topik Relevan</label>
+                    <select id="topik">
+                        <option>Pemetaan kadaster (PTSL)</option>
+                        <option>Fotogrametri drone / UAV</option>
+                        <option>Pengolahan data LiDAR</option>
+                        <option>Plugin QGIS / Python</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Jenis Kebutuhan</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="need" value="konsultasi" checked> Konsultasi teknis</label>
+                        <label><input type="radio" name="need" value="kerjasama"> Kerjasama proyek</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="check-group">
+                        <label><input type="checkbox" name="subscribe"> Langganan info portofolio terbaru</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="pesan">Pesan / Pertanyaan</label>
+                    <textarea id="pesan" placeholder="Tulis pesan Anda..."></textarea>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn-primary">Kirim Pesan</button>
+                    <button type="reset" class="btn-secondary">Ulang Form</button>
+                </div>
+            </fieldset>
+
+        </div>
+    </div>
+
+    <!-- ████████ ABOUT PAGE ████████ -->
+    <div id="page-about" class="page">
+
+        <div class="about-hero">
+            <div class="about-hero-inner">
+                <div class="hero-tag">Perjalanan Geodesi</div>
+                <h1>About</h1>
+                <p>Pendidikan, organisasi, dan cara menghubungi saya.</p>
+            </div>
+        </div>
+
+        <div class="content-wrap">
+
+            <p class="section-label">Pendidikan Formal</p>
+            <h2 class="section-title">Riwayat Pendidikan</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Gelar</th>
+                            <th>Institusi</th>
+                            <th>Tahun</th>
+                            <th>Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Master of Geodetic Eng.</strong></td>
+                            <td>Institut Teknologi Bandung (ITB)</td>
+                            <td>Jan 2024 – sekarang</td>
+                            <td>Fakultas Ilmu dan Teknologi Kebumian</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sarjana Teknik Geodesi (S.T.)</strong></td>
+                            <td>Institut Teknologi Nasional (ITN) Malang</td>
+                            <td>Sep 2019 – Okt 2023</td>
+                            <td>GPA 3.56 / 4.00 · Fak. Teknik Sipil &amp; Perencanaan</td>
+                        </tr>
+                        <tr>
+                            <td><strong>SMA IPA</strong></td>
+                            <td>SMAN 1 Pangkalan Bun</td>
+                            <td>Jul 2016 – Jan 2019</td>
+                            <td>—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="divider"></div>
+
+            <p class="section-label">Latar Belakang</p>
+            <h2 class="section-title">Organisasi &amp; Kepemimpinan</h2>
+            <p>Aktif di <strong>Himpunan Mahasiswa Geodesi (HMG) ITN Malang</strong> dan <strong>Persekutuan Mahasiswa Kristen (PMK) ITN Malang</strong>. Terbiasa mengelola tim, menyusun program, dan berkoordinasi lintas divisi.</p>
+
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-dot">HMG</div>
+                    <div class="timeline-body">
+                        <strong>Anggota Bidang PSDA</strong>
+                        <span>HMG ITN Malang</span>
+                        <p>Merencanakan sosialisasi PKM, koordinasi tim, membantu pengembangan anggota divisi.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot">HMG</div>
+                    <div class="timeline-body">
+                        <strong>Kepala Bidang PSDA</strong>
+                        <span>HMG ITN Malang</span>
+                        <p>Memimpin 8 anggota, koordinasi dengan ketua umum, penyusunan laporan kinerja divisi.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot">PMK</div>
+                    <div class="timeline-body">
+                        <strong>Sekretaris 2</strong>
+                        <span>PMK ITN Malang</span>
+                        <p>Pengarsipan surat masuk (20+), membantu penyelenggaraan acara, notulen rapat.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot">PMK</div>
+                    <div class="timeline-body">
+                        <strong>Sekretaris 1</strong>
+                        <span>PMK ITN Malang</span>
+                        <p>30+ surat keluar, membantu departemen kerohanian, notulen utama, pengganti ketua saat berhalangan.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <p class="section-label">Informasi Kontak</p>
+            <h2 class="section-title">Hubungi Saya</h2>
+            <div class="contact-card">
+                <div class="contact-item">
+                    <div class="contact-icon">📧</div>
+                    <div class="contact-text">
+                        <strong>Email</strong>
+                        <a href="mailto:anandavictorya.av@gmail.com">anandavictorya.av@gmail.com</a>
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">🔗</div>
+                    <div class="contact-text">
+                        <strong>LinkedIn</strong>
+                        <a href="https://linkedin.com/in/ananda-diva-victorya-gunawan" target="_blank">ananda-diva-victorya-gunawan</a>
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">📍</div>
+                    <div class="contact-text">
+                        <strong>Domisili</strong>
+                        Bandung, Indonesia
+                    </div>
+                </div>
+            </div>
+
+            <fieldset style="margin-top:2rem;">
+                <legend>Pesan Singkat (About)</legend>
+                <div class="form-group">
+                    <label for="about-nama">Nama</label>
+                    <input type="text" id="about-nama" placeholder="Nama lengkap Anda">
+                </div>
+                <div class="form-group">
+                    <label for="about-pesan">Pesan</label>
+                    <textarea id="about-pesan" placeholder="Tulis pesan Anda..."></textarea>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn-primary">Kirim</button>
+                </div>
+            </fieldset>
+
+        </div>
+    </div>
+
+    <!-- ████████ MAP PAGE ████████ -->
+    <div id="page-map" class="page">
+
+        <div class="map-hero">
+            <div class="map-hero-inner">
+                <div class="hero-tag">Peta Interaktif</div>
+                <h1>Map Gallery</h1>
+                <p>Titik-titik lokasi dari setiap proyek yang pernah dikerjakan. Klik marker untuk detailnya.</p>
+            </div>
+        </div>
+
+        <div class="map-container-wrap">
+
+            <div id="project-map"></div>
+
+            <div class="map-legend-box">
+                <div class="legend-item"><div class="legend-dot"></div> Kalimantan Tengah – Proyek aerial sawit (PT. Moto Doro)</div>
+                <div class="legend-item"><div class="legend-dot"></div> Kota Malang – PTSL 2.000 bidang (BPN)</div>
+                <div class="legend-item"><div class="legend-dot"></div> Bandung (ITB) – Plugin QGIS Geosimulation</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <fieldset>
+                <legend>Permintaan Data Peta</legend>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="map-nama">Nama / Instansi</label>
+                        <input type="text" id="map-nama" placeholder="Nama Anda">
+                    </div>
+                    <div class="form-group">
+                        <label for="map-data">Pilih Data Spasial</label>
+                        <select id="map-data">
+                            <option>Contoh ortomosaik sawit (low-res)</option>
+                            <option>Contoh peta PTSL (sampling)</option>
+                            <option>Dokumentasi plugin QGIS (PDF)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="map-ket">Keterangan Kebutuhan</label>
+                    <textarea id="map-ket" placeholder="Jelaskan keperluan Anda..."></textarea>
+                </div>
+                <div class="form-group">
+                    <div class="check-group">
+                        <label><input type="checkbox"> Saya menyetujui syarat penggunaan data</label>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn-primary">Minta Akses</button>
+                </div>
+            </fieldset>
+
+        </div>
+    </div>
+
+</div><!-- end page-wrapper -->
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="footer">
+    <strong>Ananda Diva Victorya Gunawan, S.T.</strong> &nbsp;·&nbsp; Portofolio Geodesi &amp; GIS<br>
+    📧 anandavictorya.av@gmail.com &nbsp;|&nbsp; linkedin.com/in/ananda-diva-victorya-gunawan/
+</footer>
+
+<script>
+(function () {
+    // ── Page Navigation ──
+    const pages = document.querySelectorAll('.page');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    let mapInit = false;
+
+    function showPage(id) {
+        pages.forEach(p => p.classList.remove('active'));
+        navBtns.forEach(b => b.classList.remove('active'));
+
+        const pg = document.getElementById('page-' + id);
+        if (pg) pg.classList.add('active');
+
+        const btn = document.querySelector(`[data-page="${id}"]`);
+        if (btn) btn.classList.add('active');
+
+        if (id === 'map') setTimeout(initMap, 200);
+    }
+
+    navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            showPage(btn.dataset.page);
+        });
+    });
+
+    // ── Leaflet Map ──
+    function initMap() {
+        if (mapInit) {
+            if (window._map) window._map.invalidateSize();
+            return;
+        }
+
+        const map = L.map('project-map').setView([-3.5, 114.5], 5);
+        window._map = map;
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 18
+        }).addTo(map);
+
+        const markerStyle = L.divIcon({
+            className: '',
+            html: `<div style="
+                width:16px;height:16px;
+                background:#0e4d6b;
+                border:3px solid #c8921a;
+                border-radius:50%;
+                box-shadow:0 2px 8px rgba(0,0,0,0.35);
+            "></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+
+        const projects = [
+            {
+                latlng: [-2.2167, 113.9167],
+                title: '📍 Kalimantan Tengah',
+                desc: '<b>PT. Moto Doro Teknologi</b><br>Proyek aerial sawit · CHM kelapa sawit<br><i>Tools: Agisoft Metashape, QGIS</i>'
+            },
+            {
+                latlng: [-7.9797, 112.6304],
+                title: '📍 Kota Malang',
+                desc: '<b>BPN Kota Malang</b><br>PTSL 2.000 bidang · Pemetaan kadaster<br><i>Tools: AutoCAD, QGIS, GEOKPK</i>'
+            },
+            {
+                latlng: [-6.8903, 107.6100],
+                title: '📍 Bandung · ITB',
+                desc: '<b>Institut Teknologi Bandung</b><br>Plugin QGIS "Geosimulation Land Changes"<br><i>Tools: Python, QGIS API</i>'
+            }
+        ];
+
+        projects.forEach(proj => {
+            L.marker(proj.latlng, { icon: markerStyle })
+                .addTo(map)
+                .bindPopup(`<div style="font-family:'DM Sans',sans-serif;min-width:180px;">
+                    <strong style="color:#0e4d6b;">${proj.title}</strong><br>
+                    <span style="font-size:0.85rem;line-height:1.6;">${proj.desc}</span>
+                </div>`);
+        });
+
+        mapInit = true;
+    }
+
+    // init
+    showPage('home');
+})();
+</script>
+</body>
+</html>
